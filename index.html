@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventori TK Happy Kidz</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<!--  Firebase  -->
+
+<script type="module" src="js/firebase.js"></script>
+<script defer src="js/script.js"></script>
+
+<link rel="stylesheet" href="css/style.css">
+</head>
+  
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🌟</div>
+    <div>
+      <div class="logo-text">Happy Kidz</div>
+      <div class="logo-sub logo-text" style="font-size:10px">Sistem Inventori</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <div class="status-badge">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Menghubungkan...</span>
+    </div>
+    <button class="btn btn-white" onclick="openModal('modal-add')">➕ Tambah Barang</button>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-label">Menu Utama</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">🏠</span> Dashboard</div>
+    <div class="nav-item" onclick="showPage('barang',this)"><span class="nav-icon">📦</span> Semua Barang</div>
+    <div class="nav-item" onclick="showPage('riwayat',this)"><span class="nav-icon">📋</span> Riwayat</div>
+    <div class="sidebar-label">Kategori</div>
+    <div class="nav-item" onclick="filterCat('furnitur')"><span class="nav-icon">🪑</span> Furnitur</div>
+    <div class="nav-item" onclick="filterCat('elektronik')"><span class="nav-icon">💻</span> Elektronik</div>
+    <div class="nav-item" onclick="filterCat('mainan')"><span class="nav-icon">🧸</span> Mainan</div>
+    <div class="nav-item" onclick="filterCat('alat-tulis')"><span class="nav-icon">✏️</span> Alat Tulis</div>
+    <div class="nav-item" onclick="filterCat('olahraga')"><span class="nav-icon">⚽</span> Olahraga</div>
+    <div class="nav-item" onclick="filterCat('kebersihan')"><span class="nav-icon">🧹</span> Kebersihan</div>
+    <div class="sidebar-stats">
+      <h4>⚡ Ringkasan</h4>
+      <div class="stat-row"><span>Total Barang</span><span class="stat-val" id="ss-total">0</span></div>
+      <div class="stat-row"><span>Kondisi Baik</span><span class="stat-val" style="color:var(--green)" id="ss-baik">0</span></div>
+      <div class="stat-row"><span>Perlu Perhatian</span><span class="stat-val" style="color:var(--orange)" id="ss-perhatian">0</span></div>
+      <div class="stat-row"><span>Stok Rendah</span><span class="stat-val" style="color:var(--red)" id="ss-rendah">0</span></div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">👋 Selamat Datang, Admin!</div>
+      <div class="page-sub">Pantau kondisi semua barang inventori TK Happy Kidz secara real-time.</div>
+      <div id="setup-banner-container"></div>
+      <div class="stats-grid">
+        <div class="stat-card yellow"><div class="stat-card-icon">📦</div><div class="stat-card-val" id="stat-total">0</div><div class="stat-card-label">Total Jenis Barang</div></div>
+        <div class="stat-card green"><div class="stat-card-icon">✅</div><div class="stat-card-val" id="stat-baik">0</div><div class="stat-card-label">Kondisi Baik</div></div>
+        <div class="stat-card blue"><div class="stat-card-icon">🔢</div><div class="stat-card-val" id="stat-qty">0</div><div class="stat-card-label">Total Semua Unit</div></div>
+        <div class="stat-card red"><div class="stat-card-icon">⚠️</div><div class="stat-card-val" id="stat-rusak">0</div><div class="stat-card-label">Rusak / Perbaikan</div></div>
+      </div>
+      <div class="section-title">⚠️ Perlu Perhatian Segera</div>
+      <div class="cards-grid" id="attention-grid"><div class="loading"><div class="spinner"></div><br>Memuat data...</div></div>
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-title">📋 Barang Terbaru</div>
+          <button class="btn btn-primary btn-sm" onclick="showPage('barang',null)">Lihat Semua</button>
+        </div>
+        <table><thead><tr><th>Nama Barang</th><th>Kategori</th><th>Jumlah</th><th>Kondisi</th><th>Tanggal</th></tr></thead>
+        <tbody id="recent-table"><tr><td colspan="5" style="text-align:center;color:#aaa;padding:24px">Memuat...</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- BARANG -->
+    <div class="page" id="page-barang">
+      <div class="page-title">📦 Semua Barang</div>
+      <div class="page-sub">Kelola dan pantau semua inventori TK Happy Kidz.</div>
+      <div class="toolbar">
+        <div class="search-box">🔍 <input type="text" id="search-input" placeholder="Cari nama barang..." oninput="renderBarang()"></div>
+        <select class="filter-select" id="filter-kondisi" onchange="renderBarang()">
+          <option value="">Semua Kondisi</option>
+          <option value="baik">✅ Baik</option>
+          <option value="sedang">⚠️ Sedang</option>
+          <option value="rusak">❌ Rusak</option>
+          <option value="perbaikan">🔧 Perbaikan</option>
+        </select>
+        <select class="filter-select" id="filter-cat" onchange="renderBarang()">
+          <option value="">Semua Kategori</option>
+          <option value="furnitur">🪑 Furnitur</option>
+          <option value="elektronik">💻 Elektronik</option>
+          <option value="mainan">🧸 Mainan</option>
+          <option value="alat-tulis">✏️ Alat Tulis</option>
+          <option value="olahraga">⚽ Olahraga</option>
+          <option value="kebersihan">🧹 Kebersihan</option>
+          <option value="lainnya">📌 Lainnya</option>
+        </select>
+        <button class="btn btn-success" onclick="openModal('modal-add')">➕ Tambah</button>
+      </div>
+      <div class="cards-grid" id="barang-grid"><div class="loading"><div class="spinner"></div><br>Memuat data...</div></div>
+    </div>
+
+    <!-- RIWAYAT -->
+    <div class="page" id="page-riwayat">
+      <div class="page-title">📋 Riwayat Perubahan</div>
+      <div class="page-sub">Rekam jejak semua perubahan inventori.</div>
+      <div class="table-wrap" style="padding:20px"><div id="history-list"><div class="loading"><div class="spinner"></div><br>Memuat...</div></div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL TAMBAH/EDIT -->
+<div class="modal-overlay" id="modal-add">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-add-title">➕ Tambah Barang Baru</div>
+      <button class="modal-close" onclick="closeModal('modal-add')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">📌 Nama Barang *</label>
+          <input type="text" class="form-input" id="form-nama" placeholder="cth: Kursi Kelas A">
+        </div>
+        <div class="form-group">
+          <label class="form-label">🏷️ Kategori *</label>
+          <select class="form-input" id="form-kategori">
+            <option value="">-- Pilih --</option>
+            <option value="furnitur">🪑 Furnitur</option>
+            <option value="elektronik">💻 Elektronik</option>
+            <option value="mainan">🧸 Mainan</option>
+            <option value="alat-tulis">✏️ Alat Tulis</option>
+            <option value="olahraga">⚽ Olahraga</option>
+            <option value="kebersihan">🧹 Kebersihan</option>
+            <option value="lainnya">📌 Lainnya</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">🔢 Jumlah Unit *</label>
+          <input type="number" class="form-input" id="form-jumlah" placeholder="cth: 20" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">📍 Lokasi / Ruangan</label>
+          <input type="text" class="form-input" id="form-lokasi" placeholder="cth: Kelas A">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">🌡️ Kondisi Barang *</label>
+        <div class="condition-selector">
+          <div class="cond-opt" onclick="selectCondition('baik')"><span class="cond-icon">✅</span>Baik</div>
+          <div class="cond-opt" onclick="selectCondition('sedang')"><span class="cond-icon">⚠️</span>Sedang</div>
+          <div class="cond-opt" onclick="selectCondition('rusak')"><span class="cond-icon">❌</span>Rusak</div>
+          <div class="cond-opt" onclick="selectCondition('perbaikan')"><span class="cond-icon">🔧</span>Perbaikan</div>
+        </div>
+        <input type="hidden" id="form-kondisi">
+      </div>
+      <div class="form-group">
+        <label class="form-label">📝 Catatan</label>
+        <textarea class="form-input" id="form-catatan" rows="2" placeholder="cth: Beberapa kaki kursi sudah longgar..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">📸 Foto Barang</label>
+        <div class="photo-upload" id="photo-upload-area">
+          <input type="file" id="form-foto" accept="image/*" multiple onchange="previewPhotos(event)">
+          <div class="photo-upload-icon">📷</div>
+          <div class="photo-upload-text">Klik untuk upload foto (bisa lebih dari 1)</div>
+        </div>
+        <div class="photo-preview-grid" id="photo-preview"></div>
+        <div class="upload-progress" id="upload-progress"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-cancel" onclick="closeModal('modal-add')">Batal</button>
+        <button class="btn btn-primary" id="btn-save" onclick="saveBarang()">💾 Simpan Barang</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETAIL -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="detail-title">Detail Barang</div>
+      <button class="modal-close" onclick="closeModal('modal-detail')">✕</button>
+    </div>
+    <div class="modal-body" id="detail-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+
+
+function showSetupBanner() {
+  document.getElementById('setup-banner-container').innerHTML = `
+    <div class="setup-banner">
+      <div class="setup-banner-icon">🔧</div>
+      <div>
+        <h3>Firebase Belum Dikonfigurasi — Data Tersimpan Lokal Dulu</h3>
+        <p>Buka file HTML ini dengan teks editor, cari bagian <code>firebaseConfig</code> dan ganti nilainya dengan konfigurasi Firebase Anda. Lihat <strong>Panduan Setup Firebase</strong> yang sudah disiapkan untuk langkah lengkapnya.</p>
+      </div>
+    </div>`;
+}
+
+function loadLocalFallback() {
+  inventory = JSON.parse(localStorage.getItem('hk_inv') || '[]');
+  historyData = JSON.parse(localStorage.getItem('hk_hist') || '[]');
+  if (inventory.length === 0) loadSampleData();
+  renderAll();
+}
+
+function loadSampleData() {
+  const today = new Date().toISOString().split('T')[0];
+  inventory = [
+    { id: 's1', nama: 'Kursi Plastik Kelas A', kategori: 'furnitur', jumlah: 24, lokasi: 'Kelas A', kondisi: 'baik', catatan: '', foto: [], tanggal: today },
+    { id: 's2', nama: 'Meja Belajar Kayu', kategori: 'furnitur', jumlah: 12, lokasi: 'Kelas B', kondisi: 'sedang', catatan: 'Cat mengelupas di beberapa bagian', foto: [], tanggal: today },
+    { id: 's3', nama: 'Proyektor Epson', kategori: 'elektronik', jumlah: 2, lokasi: 'Kelas A & B', kondisi: 'baik', catatan: '', foto: [], tanggal: today },
+    { id: 's4', nama: 'Balok Susun Kayu', kategori: 'mainan', jumlah: 3, lokasi: 'Ruang Bermain', kondisi: 'rusak', catatan: 'Perlu diganti segera', foto: [], tanggal: today },
+  ];
+  saveLocal();
+}
+
+function saveLocal() {
+  localStorage.setItem('hk_inv', JSON.stringify(inventory));
+  localStorage.setItem('hk_hist', JSON.stringify(historyData));
+}
+
+// =========================================================
+// FIREBASE REALTIME SYNC
+// =========================================================
+function startRealtimeSync() {
+  const { db, collection, query, orderBy, onSnapshot } = F;
+
+  // Listen inventory
+  const invQ = query(collection(db, 'inventory'), orderBy('tanggal', 'desc'));
+  unsubscribeInventory = onSnapshot(invQ, (snap) => {
+    inventory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderAll();
+  });
+
+  // Listen history
+  const histQ = query(collection(db, 'history'), orderBy('waktu', 'desc'));
+  unsubscribeHistory = onSnapshot(histQ, (snap) => {
+    historyData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderHistory();
+  });
+}
+
+// =========================================================
+// NAVIGATION
+// =========================================================
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  if (name === 'barang') renderBarang();
+  if (name === 'riwayat') renderHistory();
+}
+
+function filterCat(cat) {
+  document.getElementById('filter-cat').value = cat;
+  showPage('barang', null);
+}
+
+// =========================================================
+// RENDER ALL
+// =========================================================
+function renderAll() {
+  renderDashboard();
+  renderBarang();
+}
+
+// =========================================================
+// DASHBOARD
+// =========================================================
+function renderDashboard() {
+  const total = inventory.length;
+  const baik = inventory.filter(i => i.kondisi === 'baik').length;
+  const rusak = inventory.filter(i => i.kondisi === 'rusak' || i.kondisi === 'perbaikan').length;
+  const totalQty = inventory.reduce((s, i) => s + Number(i.jumlah || 0), 0);
+  const perhatian = inventory.filter(i => i.kondisi !== 'baik').length;
+  const lowStock = inventory.filter(i => Number(i.jumlah) <= 3).length;
+
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-baik').textContent = baik;
+  document.getElementById('stat-qty').textContent = totalQty;
+  document.getElementById('stat-rusak').textContent = rusak;
+  document.getElementById('ss-total').textContent = total;
+  document.getElementById('ss-baik').textContent = baik;
+  document.getElementById('ss-perhatian').textContent = perhatian;
+  document.getElementById('ss-rendah').textContent = lowStock;
+
+  const attn = inventory.filter(i => i.kondisi !== 'baik');
+  const attnGrid = document.getElementById('attention-grid');
+  attnGrid.innerHTML = attn.length === 0
+    ? `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🎉</div><p>Semua barang dalam kondisi baik!</p></div>`
+    : attn.map(cardHTML).join('');
+
+  const tbody = document.getElementById('recent-table');
+  const recent = [...inventory].slice(0, 5);
+  tbody.innerHTML = recent.length === 0
+    ? `<tr><td colspan="5" style="text-align:center;color:#aaa;padding:24px">Belum ada data</td></tr>`
+    : recent.map(i => `
+        <tr>
+          <td><strong>${i.nama}</strong></td>
+          <td><span class="category-chip chip-${i.kategori}">${catLabel(i.kategori)}</span></td>
+          <td><strong>${i.jumlah}</strong> unit</td>
+          <td>${condBadge(i.kondisi)}</td>
+          <td style="color:#aaa;font-size:12px">${i.tanggal || '-'}</td>
+        </tr>`).join('');
+}
+
+// =========================================================
+// BARANG PAGE
+// =========================================================
+function renderBarang() {
+  const search = (document.getElementById('search-input')?.value || '').toLowerCase();
+  const kondisi = document.getElementById('filter-kondisi')?.value || '';
+  const cat = document.getElementById('filter-cat')?.value || '';
+
+  let filtered = inventory.filter(i =>
+    i.nama.toLowerCase().includes(search) &&
+    (!kondisi || i.kondisi === kondisi) &&
+    (!cat || i.kategori === cat)
+  );
+
+  const grid = document.getElementById('barang-grid');
+  grid.innerHTML = filtered.length === 0
+    ? `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🔍</div><p>Tidak ada barang ditemukan.</p></div>`
+    : filtered.map(cardHTML).join('');
+}
+
+function cardHTML(item) {
+  const imgContent = item.foto && item.foto.length > 0
+    ? `<img src="${item.foto[0]}" alt="${item.nama}" onerror="this.parentElement.innerHTML='<span style=font-size:48px>${catEmoji(item.kategori)}</span>'">`
+    : `<span style="font-size:48px">${catEmoji(item.kategori)}</span>`;
+  const lowWarn = Number(item.jumlah) <= 3 ? '<span style="color:var(--red);font-size:11px"> ⚠️ Stok Rendah</span>' : '';
+  return `
+    <div class="item-card" ${Number(item.jumlah) <= 3 ? 'style="background:#FFFDF0"' : ''}>
+      <div class="item-card-img">${imgContent}<span class="condition-badge badge-${item.kondisi}">${condLabel(item.kondisi)}</span></div>
+      <div class="item-card-body">
+        <div class="item-card-cat">${catLabel(item.kategori)}</div>
+        <div class="item-card-name">${item.nama}</div>
+        <div class="item-card-qty">Jumlah: <span>${item.jumlah} unit</span>${item.lokasi ? ' · 📍 ' + item.lokasi : ''}${lowWarn}</div>
+        <div class="item-card-footer">
+          <button class="btn btn-edit" onclick="openDetail('${item.id}')">🔍 Detail</button>
+          <button class="btn btn-edit" onclick="openEdit('${item.id}')">✏️ Edit</button>
+          <button class="btn btn-danger" onclick="deleteBarang('${item.id}','${item.nama}')">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+// =========================================================
+// ADD / EDIT
+// =========================================================
+function openModal(id) {
+  if (id === 'modal-add') {
+    editingId = null;
+    document.getElementById('modal-add-title').textContent = '➕ Tambah Barang Baru';
+    ['form-nama','form-jumlah','form-lokasi','form-catatan'].forEach(f => document.getElementById(f).value = '');
+    document.getElementById('form-kategori').value = '';
+    document.getElementById('form-kondisi').value = '';
+    document.getElementById('photo-preview').innerHTML = '';
+    document.getElementById('upload-progress').textContent = '';
+    document.querySelectorAll('.cond-opt').forEach(o => o.classList.remove('selected'));
+    selectedPhotosBase64 = [];
+  }
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function openEdit(id) {
+  const item = inventory.find(i => i.id === id);
+  if (!item) return;
+  editingId = id;
+  document.getElementById('modal-add-title').textContent = '✏️ Edit Barang';
+  document.getElementById('form-nama').value = item.nama;
+  document.getElementById('form-kategori').value = item.kategori;
+  document.getElementById('form-jumlah').value = item.jumlah;
+  document.getElementById('form-lokasi').value = item.lokasi || '';
+  document.getElementById('form-kondisi').value = item.kondisi;
+  document.getElementById('form-catatan').value = item.catatan || '';
+  document.querySelectorAll('.cond-opt').forEach(o => {
+    o.classList.toggle('selected', o.getAttribute('onclick').includes(`'${item.kondisi}'`));
+  });
+  selectedPhotosBase64 = item.foto || [];
+  document.getElementById('photo-preview').innerHTML = selectedPhotosBase64.map(src =>
+    `<img src="${src}" class="photo-thumb" onerror="this.remove()">`).join('');
+  document.getElementById('upload-progress').textContent = '';
+  document.getElementById('modal-add').classList.add('open');
+}
+
+function selectCondition(val) {
+  document.getElementById('form-kondisi').value = val;
+  document.querySelectorAll('.cond-opt').forEach(o =>
+    o.classList.toggle('selected', o.getAttribute('onclick').includes(`'${val}'`)));
+}
+
+function previewPhotos(e) {
+  const files = Array.from(e.target.files);
+  const prev = document.getElementById('photo-preview');
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      selectedPhotosBase64.push(ev.target.result);
+      prev.innerHTML += `<img src="${ev.target.result}" class="photo-thumb">`;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function saveBarang() {
+  const nama = document.getElementById('form-nama').value.trim();
+  const kategori = document.getElementById('form-kategori').value;
+  const jumlah = document.getElementById('form-jumlah').value;
+  const lokasi = document.getElementById('form-lokasi').value.trim();
+  const kondisi = document.getElementById('form-kondisi').value;
+  const catatan = document.getElementById('form-catatan').value.trim();
+
+  if (!nama || !kategori || !jumlah || !kondisi) {
+    showToast('⚠️ Mohon isi semua field wajib!', 'error'); return;
+  }
+
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true; btn.textContent = '⏳ Menyimpan...';
+
+  const today = new Date().toISOString().split('T')[0];
+  let fotoUrls = selectedPhotosBase64;
+
+  // Upload foto ke Firebase Storage jika tersambung
+  if (firebaseReady && F.storage) {
+    try {
+      const newPhotos = selectedPhotosBase64.filter(p => p.startsWith('data:'));
+      const progress = document.getElementById('upload-progress');
+      if (newPhotos.length > 0) progress.textContent = `📤 Upload foto (0/${newPhotos.length})...`;
+
+      const uploadedUrls = await Promise.all(newPhotos.map(async (base64, i) => {
+        const { ref, uploadString, getDownloadURL } = F;
+        const storageRef = ref(F.storage, `inventori/${Date.now()}_${i}.jpg`);
+        await uploadString(storageRef, base64, 'data_url');
+        const url = await getDownloadURL(storageRef);
+        progress.textContent = `📤 Upload foto (${i+1}/${newPhotos.length})...`;
+        return url;
+      }));
+
+      fotoUrls = [
+        ...selectedPhotosBase64.filter(p => !p.startsWith('data:')),
+        ...uploadedUrls
+      ];
+      progress.textContent = '';
+    } catch (err) {
+      console.warn('Upload foto gagal, simpan base64:', err);
+    }
+  }
+
+  const data = { nama, kategori, jumlah: Number(jumlah), lokasi, kondisi, catatan, foto: fotoUrls, tanggal: today };
+
+  try {
+    if (firebaseReady) {
+      const { db, collection, addDoc, doc, updateDoc, serverTimestamp } = F;
+      if (editingId) {
+        await updateDoc(doc(db, 'inventory', editingId), data);
+        await addDoc(collection(db, 'history'), { tipe: 'edit', teks: `Diperbarui: "${nama}"`, ikon: '✏️', waktu: serverTimestamp() });
+      } else {
+        await addDoc(collection(db, 'inventory'), { ...data, waktu: serverTimestamp() });
+        await addDoc(collection(db, 'history'), { tipe: 'add', teks: `Ditambahkan: "${nama}" (${jumlah} unit)`, ikon: '➕', waktu: serverTimestamp() });
+      }
+    } else {
+      // Mode lokal
+      if (editingId) {
+        const idx = inventory.findIndex(i => i.id === editingId);
+        inventory[idx] = { ...inventory[idx], ...data };
+        historyData.unshift({ tipe: 'edit', teks: `Diperbarui: "${nama}"`, ikon: '✏️', waktu: new Date().toLocaleString('id-ID') });
+      } else {
+        inventory.push({ id: 'local_' + Date.now(), ...data });
+        historyData.unshift({ tipe: 'add', teks: `Ditambahkan: "${nama}" (${jumlah} unit)`, ikon: '➕', waktu: new Date().toLocaleString('id-ID') });
+      }
+      saveLocal();
+      renderAll();
+    }
+
+    showToast(editingId ? '✅ Barang diperbarui!' : '✅ Barang ditambahkan!', 'success');
+    closeModal('modal-add');
+  } catch (err) {
+    showToast('❌ Gagal menyimpan: ' + err.message, 'error');
+  }
+
+  btn.disabled = false; btn.textContent = '💾 Simpan Barang';
+}
+
+async function deleteBarang(id, nama) {
+  if (!confirm(`Hapus "${nama}"?`)) return;
+  try {
+    if (firebaseReady) {
+      const { db, doc, deleteDoc, collection, addDoc, serverTimestamp } = F;
+      await deleteDoc(doc(db, 'inventory', id));
+      await addDoc(collection(db, 'history'), { tipe: 'delete', teks: `Dihapus: "${nama}"`, ikon: '🗑️', waktu: serverTimestamp() });
+    } else {
+      inventory = inventory.filter(i => i.id !== id);
+      historyData.unshift({ tipe: 'delete', teks: `Dihapus: "${nama}"`, ikon: '🗑️', waktu: new Date().toLocaleString('id-ID') });
+      saveLocal(); renderAll();
+    }
+    showToast('🗑️ Barang dihapus.', '');
+  } catch (err) {
+    showToast('❌ Gagal hapus: ' + err.message, 'error');
+  }
+}
+
+// =========================================================
+// DETAIL
+// =========================================================
+function openDetail(id) {
+  const item = inventory.find(i => i.id === id);
+  if (!item) return;
+  document.getElementById('detail-title').textContent = item.nama;
+  document.getElementById('detail-body').innerHTML = `
+    ${item.foto && item.foto.length > 0
+      ? `<div class="detail-img-gallery">${item.foto.map(src => `<img src="${src}" class="detail-img" onerror="this.remove()">`).join('')}</div>`
+      : `<div style="text-align:center;font-size:64px;margin-bottom:16px">${catEmoji(item.kategori)}</div>`}
+    <div class="detail-row"><span class="detail-key">Kategori</span><span class="detail-val">${catLabel(item.kategori)}</span></div>
+    <div class="detail-row"><span class="detail-key">Jumlah</span><span class="detail-val">${item.jumlah} unit</span></div>
+    <div class="detail-row"><span class="detail-key">Kondisi</span><span class="detail-val">${condBadge(item.kondisi)}</span></div>
+    <div class="detail-row"><span class="detail-key">Lokasi</span><span class="detail-val">${item.lokasi || '-'}</span></div>
+    <div class="detail-row"><span class="detail-key">Catatan</span><span class="detail-val">${item.catatan || '-'}</span></div>
+    <div class="detail-row"><span class="detail-key">Tanggal</span><span class="detail-val">${item.tanggal || '-'}</span></div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-edit" style="flex:1" onclick="closeModal('modal-detail');openEdit('${item.id}')">✏️ Edit Barang</button>
+    </div>`;
+  document.getElementById('modal-detail').classList.add('open');
+}
+
+// =========================================================
+// HISTORY
+// =========================================================
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (!el) return;
+  if (historyData.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p>Belum ada riwayat.</p></div>`; return;
+  }
+  el.innerHTML = historyData.map(h => {
+    const waktu = h.waktu?.toDate ? h.waktu.toDate().toLocaleString('id-ID') : (h.waktu || '-');
+    const bg = h.tipe === 'add' ? '#DCFCE7' : h.tipe === 'delete' ? '#FEE2E2' : '#FEF9C3';
+    return `<div class="history-item">
+      <div class="history-icon" style="background:${bg}">${h.ikon}</div>
+      <div><div class="history-text">${h.teks}</div><div class="history-time">🕐 ${waktu}</div></div>
+    </div>`;
+  }).join('');
+}
+
+// =========================================================
+// HELPERS
+// =========================================================
+function condBadge(k) {
+  const cls = { baik:'badge-baik', sedang:'badge-sedang', rusak:'badge-rusak', perbaikan:'badge-perbaikan' };
+  return `<span class="condition-badge ${cls[k]||''}">${condLabel(k)}</span>`;
+}
+function condLabel(k) { return { baik:'✅ Baik', sedang:'⚠️ Sedang', rusak:'❌ Rusak', perbaikan:'🔧 Perbaikan' }[k]||k; }
+function catLabel(k) { return { furnitur:'🪑 Furnitur', elektronik:'💻 Elektronik', mainan:'🧸 Mainan', 'alat-tulis':'✏️ Alat Tulis', olahraga:'⚽ Olahraga', kebersihan:'🧹 Kebersihan', lainnya:'📌 Lainnya' }[k]||k; }
+function catEmoji(k) { return { furnitur:'🪑', elektronik:'💻', mainan:'🧸', 'alat-tulis':'✏️', olahraga:'⚽', kebersihan:'🧹', lainnya:'📌' }[k]||'📦'; }
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + type;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+document.querySelectorAll('.modal-overlay').forEach(o =>
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+</script>
+</body>
+</html>
